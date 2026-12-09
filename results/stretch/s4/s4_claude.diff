@@ -1,0 +1,7 @@
+--- a/system_prompt.md
++++ b/system_prompt.md
+@@ -7,3 +7,4 @@
+ Use Decimal and ROUND_HALF_UP for money. Normalize names with NFC and casefold.
+ Keep explicit None distinct from a missing key when combining settings.
+ Check that the repair addresses the cause in the report and preserves its other stated expectations.
++Before finalizing, mentally run the function on empty input (empty list, string, or sequence) and confirm it returns the natural empty result (e.g. [] for chunking) without raising or emitting a spurious empty element.
