@@ -5,7 +5,7 @@
 | Mục | Ghi nhận |
 |---|---|
 | Mode và model thực dùng | _(điền)_ |
-| Lý do chọn ngưỡng trước val | _(điền)_ |
+| Lý do chọn ngưỡng trước val | Giữ ngưỡng mẫu: min_net_gain=4 (b−c ≥ 4 trên 40 cặp = +10 pp, đủ rõ so với nhiễu của mẫu nhỏ), max_broken=2 (chặn việc tăng ròng che đi các bài bị hỏng), max_token_increase_pct=20 (không nhồi context để tăng điểm), significance tắt, alpha=0,10 chỉ để báo p. Chốt trước khi có ứng viên và trước khi thấy val. |
 | Có dùng ứng viên mẫu hoặc sửa tay không | _(điền)_ |
 
 ## Bảng từ bằng chứng
