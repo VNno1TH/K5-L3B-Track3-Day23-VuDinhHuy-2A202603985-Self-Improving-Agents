@@ -1,5 +1,8 @@
 # Cho sẵn: TraceRow.from_dict (harness/contracts.py) kiểm schema, kiểu và token
 # của một dòng trace. paired_bootstrap_ci (harness/stats.py) cố định cách lấy mẫu.
+from fractions import Fraction
+from math import comb
+
 from harness.contracts import TraceRow
 from harness.stats import paired_bootstrap_ci
 
@@ -29,7 +32,49 @@ def check_integrity(base: list[dict], cand: list[dict], lock: dict) -> None:
 
     Xem docs/GUIDE.md § CP4, docs/CONTRACTS.md § Bằng chứng gate.
     """
-    raise NotImplementedError("TODO T4: check_integrity")
+    try:
+        _check_integrity(base, cand, lock)
+    except EvidenceError:
+        raise
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise EvidenceError(f"Bằng chứng không hợp lệ: {exc}") from exc
+
+
+def _check_integrity(base, cand, lock):
+    tasks = lock["tasks"]
+    expected = set(tasks)
+    for version, rows, config in (("v0", base, lock["base_hash"]), ("v1", cand, lock["cand_hash"])):
+        parsed = [TraceRow.from_dict(row) for row in rows]
+        ids = [row.task_id for row in parsed]
+        if len(ids) != len(set(ids)):
+            raise EvidenceError(f"Nhánh {version} có task_id trùng")
+        if set(ids) != expected:
+            raise EvidenceError(f"Nhánh {version} không khớp tập task_id đã khóa "
+                                f"({len(set(ids) & expected)}/{len(expected)} khớp)")
+        for row in parsed:
+            entry = tasks[row.task_id]
+            if row.split != "val" or row.version != version:
+                raise EvidenceError(f"{row.task_id}: sai split hoặc version ở nhánh {version}")
+            if row.config_hash != config:
+                raise EvidenceError(f"{row.task_id}: config_hash không khớp bản đã khóa ({version})")
+            if row.task_hash != entry["sha256"] or row.family != entry["family"] or row.protected != entry["protected"]:
+                raise EvidenceError(f"{row.task_id}: task_hash, family hoặc protected không khớp lock")
+            if (row.evaluator_hash != lock["evaluator_hash"] or row.budget_hash != lock["budget_hash"]
+                    or row.lock_hash != lock["lock_hash"]):
+                raise EvidenceError(f"{row.task_id}: evaluator, budget hoặc lock hash không khớp")
+            call_ids = row.usage.get("call_ids")
+            if (not isinstance(call_ids, list) or not 1 <= len(call_ids) <= 3
+                    or len(set(map(str, call_ids))) != len(call_ids)):
+                raise EvidenceError(f"{row.task_id}: usage.call_ids không hợp lệ")
+    keys = {(row["mode"], row["model"], row["seed"], row["run_id"]) for row in base + cand}
+    if len(keys) != 1:
+        raise EvidenceError("Hai nhánh không cùng mode, model, seed, run_id")
+    by_base = {row["task_id"]: row for row in base}
+    by_cand = {row["task_id"]: row for row in cand}
+    for i, task_id in enumerate(sorted(expected)):
+        want_base, want_cand = (2 * i, 2 * i + 1) if i % 2 == 0 else (2 * i + 1, 2 * i)
+        if by_base[task_id]["pair_order"] != want_base or by_cand[task_id]["pair_order"] != want_cand:
+            raise EvidenceError(f"{task_id}: pair_order sai thứ tự xen kẽ")
 
 
 def paired_table(base, cand, protected: set[str]) -> dict:
@@ -42,7 +87,25 @@ def paired_table(base, cand, protected: set[str]) -> dict:
 
     Xem docs/STATS.md § Bảng ghép cặp.
     """
-    raise NotImplementedError("TODO T4: paired_table")
+    after = {row["task_id"]: row for row in cand}
+    n11 = b = c = n00 = c_protected = 0
+    flips = []
+    for row in sorted(base, key=lambda item: item["task_id"]):
+        task_id, was, now = row["task_id"], row["passed"], after[row["task_id"]]["passed"]
+        if was and now:
+            n11 += 1
+        elif not was and not now:
+            n00 += 1
+        else:
+            is_protected = task_id in protected
+            if was:
+                c += 1
+                c_protected += is_protected
+            else:
+                b += 1
+            flips.append({"task_id": task_id, "family": row["family"],
+                          "direction": "c" if was else "b", "protected": is_protected})
+    return {"n11": n11, "b": b, "c": c, "n00": n00, "c_protected": c_protected, "flips": flips}
 
 
 def mcnemar_exact(b: int, c: int) -> float:
@@ -53,7 +116,13 @@ def mcnemar_exact(b: int, c: int) -> float:
 
     Xem docs/STATS.md § McNemar exact.
     """
-    raise NotImplementedError("TODO T4: mcnemar_exact")
+    if any(type(x) is not int or x < 0 for x in (b, c)):
+        raise ValueError("b và c phải là số nguyên không âm")
+    m = b + c
+    if m == 0:
+        return 1.0
+    tail = sum(comb(m, i) for i in range(min(b, c) + 1))
+    return float(min(Fraction(1), Fraction(2 * tail, 2 ** m)))
 
 
 def decide(stats: dict, prereg: dict) -> tuple[str, list[str]]:
@@ -67,4 +136,18 @@ def decide(stats: dict, prereg: dict) -> tuple[str, list[str]]:
 
     Xem docs/BENCHMARK.md § Ngưỡng, docs/CONTRACTS.md § Bằng chứng gate.
     """
-    raise NotImplementedError("TODO T4: decide")
+    reasons = []
+    gain = stats["b"] - stats["c"]
+    if gain < prereg["min_net_gain"]:
+        reasons.append(f"Tăng ròng b−c = {gain} thấp hơn ngưỡng {prereg['min_net_gain']}")
+    if stats["c"] > prereg["max_broken"]:
+        reasons.append(f"Số bài bị làm hỏng c = {stats['c']} vượt ngưỡng {prereg['max_broken']}")
+    if stats["c_protected"] > prereg["max_protected_broken"]:
+        reasons.append(f"Bài protected bị hỏng {stats['c_protected']} vượt ngưỡng {prereg['max_protected_broken']}")
+    if stats["critical"] > prereg["max_critical"]:
+        reasons.append(f"Lỗi nghiêm trọng {stats['critical']} vượt ngưỡng {prereg['max_critical']}")
+    if stats["token_increase_pct"] > prereg["max_token_increase_pct"]:
+        reasons.append(f"Token tăng {stats['token_increase_pct']:.1f}% vượt ngưỡng {prereg['max_token_increase_pct']}%")
+    if prereg["require_significance"] and stats["p_value"] > prereg["alpha"]:
+        reasons.append(f"p = {stats['p_value']:.4f} lớn hơn alpha {prereg['alpha']}")
+    return ("REJECT", reasons) if reasons else ("ACCEPT", [])
