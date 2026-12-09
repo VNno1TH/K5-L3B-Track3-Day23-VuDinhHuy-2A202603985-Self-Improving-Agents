@@ -1,0 +1,54 @@
+{
+ "mode": "mock",
+ "config": "candidates/v1",
+ "split": "val",
+ "runs": [
+  {
+   "run": 1,
+   "pass": 24,
+   "n": 40,
+   "condition": "mock, cùng cấu hình v1, cùng workspace"
+  },
+  {
+   "run": 2,
+   "pass": 24,
+   "n": 40,
+   "condition": "mock, cùng cấu hình v1, cùng workspace"
+  },
+  {
+   "run": 3,
+   "pass": 24,
+   "n": 40,
+   "condition": "mock, cùng cấu hình v1, cùng workspace"
+  }
+ ],
+ "pass_at_3": 0.6,
+ "pass_all_3": 0.6,
+ "drift_series": [
+  {
+   "week": 1,
+   "rate": 0.94,
+   "alert": false
+  },
+  {
+   "week": 2,
+   "rate": 0.91,
+   "alert": false
+  },
+  {
+   "week": 3,
+   "rate": 0.84,
+   "alert": true
+  },
+  {
+   "week": 4,
+   "rate": 0.79,
+   "alert": true
+  }
+ ],
+ "alert_weeks": [
+  3,
+  4
+ ],
+ "note": "Mock luôn cho cùng kết quả nên pass@3 = pass^3; cần chạy live, mỗi lượt một workspace mới, mới thấy chênh lệch."
+}

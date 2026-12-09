@@ -1,0 +1,57 @@
+{
+ "mode": "mock",
+ "k": 5,
+ "candidates": {
+  "s2_a": {
+   "val_pass": 22,
+   "val_n": 40,
+   "val_b_pass": 8,
+   "val_b_n": 20,
+   "added_sentence": "When dividing items into batches, keep the final partial batch."
+  },
+  "s2_b": {
+   "val_pass": 23,
+   "val_n": 40,
+   "val_b_pass": 8,
+   "val_b_n": 20,
+   "added_sentence": "For moving averages, validate the window size and return values only once a full window is available."
+  },
+  "s2_c": {
+   "val_pass": 25,
+   "val_n": 40,
+   "val_b_pass": 9,
+   "val_b_n": 20,
+   "added_sentence": "When removing duplicates, preserve the first occurrence order."
+  },
+  "s2_d": {
+   "val_pass": 22,
+   "val_n": 40,
+   "val_b_pass": 9,
+   "val_b_n": 20,
+   "added_sentence": "For pagination, validate page and size and return an empty list past the end."
+  },
+  "s2_e": {
+   "val_pass": 22,
+   "val_n": 40,
+   "val_b_pass": 9,
+   "val_b_n": 20,
+   "added_sentence": "For parsing timestamps, convert values with a timezone offset to UTC."
+  }
+ },
+ "baseline_v0": {
+  "val_pass": 20,
+  "val_b_pass": 7
+ },
+ "selection_rule": "điểm val cao nhất; hòa thì lấy tên đứng trước",
+ "selected": "s2_c",
+ "selected_val_rate": 0.625,
+ "selected_val_b_rate": 0.45,
+ "val_gain_pp_vs_v0": 12.5,
+ "val_b_gain_pp_vs_v0": 10.0,
+ "winners_curse_simulation": {
+  "true_rate": 0.6,
+  "mean_best": 0.69013,
+  "trials": 5000
+ },
+ "note": "Mô phỏng: 5 ứng viên cùng tỷ lệ thật 60% trên 40 tác vụ, điểm cao nhất kỳ vọng ≈ 69.0%. Bản thắng trên val tăng so với v0 nhiều hơn trên val_b; mẫu val_b chỉ 20 nên nhiễu lớn, đây là dấu hiệu phù hợp với winner's curse chứ chưa phải bằng chứng chắc chắn."
+}
