@@ -1,0 +1,60 @@
+{
+ "mode": "live",
+ "provider": "OpenAI (api.openai.com/v1)",
+ "model": "gpt-4.1-mini",
+ "optimizer": {
+  "library": "dspy 3.5.0 + gepa 0.1.4",
+  "max_metric_calls": 60,
+  "metric_calls_used": 60,
+  "trained_on": "chỉ tasks/dev (10 bài trainset, 10 bài valset nội bộ của GEPA); không dùng val của gate",
+  "metric": "evaluator (test công khai + hidden) → điểm 0/1; phản hồi chữ chỉ gồm lý do và tag lỗi đã rút gọn",
+  "internal_dev_valset": {
+   "v0": "7/10",
+   "gepa_best": "10/10",
+   "note": "GEPA chọn trên chính 10 bài này nên con số lạc quan"
+  },
+  "reflection_and_task_lm_calls": 64,
+  "cost_usd": 0.029
+ },
+ "candidate": {
+  "name": "s3_gepa",
+  "changed_file": "system_prompt.md",
+  "diff": "results/stretch/s3/s3_gepa.diff",
+  "guard": "PASS (qua check_candidate trong tools.lock)",
+  "lock": "results/stretch/s3/lock.json (cùng prereg_hash với core)",
+  "predicted_delta_pp": 10,
+  "predicted_token_change_pct": 45
+ },
+ "gate": {
+  "decision": "REJECT",
+  "exit_code": 1,
+  "reasons": [
+   "Token tăng 34.5% vượt ngưỡng 20%"
+  ],
+  "v0_val": "24/40",
+  "candidate_val": "32/40",
+  "b": 10,
+  "c": 2,
+  "c_protected": 0,
+  "delta_pp": 20.0,
+  "p_value": 0.03857421875,
+  "ci90_pp": [
+   5.0,
+   32.5
+  ],
+  "token_increase_pct": 34.47,
+  "critical": 0,
+  "val_cost_usd": 0.0326,
+  "val_calls": 100
+ },
+ "usage_file": "results/s3_usage.jsonl",
+ "total_cost_usd_this_run": 0.0615,
+ "deviations_from_core": [
+  "Chạy trong workspace riêng. harness/llm.py (tệp đóng băng) chỉ được thêm giá gpt-4.1-mini ở bản sao workspace vì bảng giá gốc không có model OpenAI; repo chính không đổi.",
+  "Dùng OpenAI thay OpenRouter như STRETCH.md mô tả (OpenRouter của học viên chưa có credit, HTTP 402).",
+  "Metric bọc lại khối ```python quanh đầu ra vì DSPy cắt rào code khỏi trường str; chính sách vá của harness giữ nguyên. Lượt chạy đầu (metric chưa bọc, mọi điểm 0, $0,034) đã bỏ.",
+  "Tác vụ của GEPA gọi mô hình một lần mỗi bài, không có tối đa 3 lần thử như agent của harness.",
+  "Val live ghép cặp: v0 và ứng viên cùng model, cùng PREREG đã khóa; v0-val ở đây là lượt live, khác lượt mock của core."
+ ],
+ "interpretation": "Điểm tăng +20 pp có ý nghĩa (CI 90% [5; 32,5], p=0,039, c_protected=0) nhưng prompt GEPA dài gấp đôi v0 nên token +34,5% vượt ngưỡng 20% đã khóa trước: REJECT đúng theo ngưỡng, không nới ngưỡng sau khi thấy kết quả. Bước tiếp: ràng buộc độ dài trong reflection rồi chạy lại trên val mới."
+}

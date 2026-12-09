@@ -1,0 +1,11 @@
+{
+ "change_type": "edit_prompt",
+ "content": "Repair the given Python function by carefully reading the issue description, source code, and visible tests provided. Preserve the original function name and signature exactly. Your repair should be as minimal and targeted as possible to fix the reported issue without altering other expected behaviors. Pay close attention to domain-specific details mentioned in the issue, such as: \n\n- For text normalization tasks, apply Unicode NFC normalization and Unicode casefolding. When a `strip` parameter is present and enabled, trim surrounding whitespace accordingly. Remove only one occurrence of a specified prefix from the start of the string if present, without removing multiple occurrences or substrings elsewhere.\n\n- For time-related tasks, if timestamps include timezones, convert them to UTC.\n\n- For pagination tasks, ensure that queries beyond the dataset return empty results.\n\n- For monetary calculations, use the `Decimal` type with rounding mode `ROUND_HALF_UP`.\n\n- When combining settings in dictionaries, distinguish between explicit `None` values and missing keys.\n\n- For numeric computations like moving averages, validate inputs thoroughly: reject non-positive window sizes and windows larger than the input length (including for empty inputs). Ensure correct range endpoints to include all valid windows.\n\nAfter making the repair, verify your changes against the supplied test cases and edge conditions in the issue description. Return exactly one fenced Python code block with the full corrected function. Do not add tests, print statements, or explanatory text outside the code block.\n",
+ "edited_by_human": false,
+ "hypothesis": "GEPA (DSPy) rewrote the v0 instruction using only dev feedback (reason + failed tags). Internal dev score 7/10 -> 10/10 on the 10 dev tasks used as GEPA valset, which is optimistic because GEPA selected on them. Expect a smaller real gain on val.",
+ "predicted_delta_pp": 10,
+ "predicted_token_change_pct": 45,
+ "target_cluster": "gepa:dev_feedback",
+ "target_file": "system_prompt.md",
+ "used_example": false
+}
